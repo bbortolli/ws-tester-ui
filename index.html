@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .connection-section {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .url-input {
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn i {
+            font-size: 18px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336 0%, #c62828 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+        }
+
+        .status-dot.connected {
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+
+        .status-text {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .message-section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .message-input-group {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .message-input {
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .json-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .json-toggle label {
+            cursor: pointer;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        .messages-container {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+        }
+
+        .message {
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.sent {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+        }
+
+        .message.received {
+            background: #f1f8e9;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .message.system {
+            background: #f5f5f5;
+            border-left: 4px solid #9e9e9e;
+            font-style: italic;
+        }
+
+        .message-timestamp {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .message-content {
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .clear-btn {
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .connection-section {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-group {
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                flex: 1;
+                justify-content: center;
+            }
+
+            .message-input-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-satellite-dish"></i> WebSocket Tester</h1>
+            <p>Test WebSocket connections with ease</p>
+        </div>
+
+        <div class="content">
+            <div class="connection-section">
+                <input
+                    type="text"
+                    id="wsUrl"
+                    class="url-input"
+                    placeholder="Enter WebSocket URL (e.g., ws://localhost:3000/ws)"
+                    value="ws://localhost:3000/ws"
+                >
+                <div class="btn-group">
+                    <button onclick="connect()" class="btn btn-primary" id="connectBtn">
+                        <i class="fas fa-plug"></i> Connect
+                    </button>
+                    <button onclick="disconnect()" class="btn btn-danger" id="disconnectBtn" disabled>
+                        <i class="fas fa-power-off"></i> Disconnect
+                    </button>
+                </div>
+            </div>
+
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span class="status-text" id="statusText">Disconnected</span>
+            </div>
+
+            <div class="message-section">
+                <div class="section-title">
+                    <i class="fas fa-comment-dots"></i> Send Message
+                </div>
+
+                <div class="json-toggle">
+                    <label>Send as JSON</label>
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="jsonToggle">
+                        <span class="toggle-slider"></span>
+                    </div>
+                </div>
+
+                <div class="message-input-group">
+                    <textarea
+                        id="messageInput"
+                        class="message-input"
+                        placeholder="Enter your message here...
+Example JSON: {&quot;type&quot;:&quot;message&quot;,&quot;data&quot;:&quot;Hello&quot;}"
+                    ></textarea>
+                    <button onclick="sendMessage()" class="btn btn-success" id="sendBtn" disabled>
+                        <i class="fas fa-paper-plane"></i> Send
+                    </button>
+                </div>
+
+                <div class="section-title">
+                    <i class="fas fa-history"></i> Message Log
+                </div>
+
+                <div class="messages-container" id="messagesContainer">
+                    <div class="message system">
+                        <div class="message-content">WebSocket tester ready. Enter a URL and click Connect.</div>
+                    </div>
+                </div>
+
+                <button onclick="clearMessages()" class="btn btn-secondary clear-btn">
+                    <i class="fas fa-trash"></i> Clear Messages
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>WebSocket Tester v1.0 | Supports text, JSON, and binary messages</p>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isJsonMode = false;
+        const defaultUrl = 'ws://localhost:3000/ws';
+
+        // Update current time
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent =
+                now.toLocaleTimeString() + ' ' + now.toLocaleDateString();
+        }
+        setInterval(updateCurrentTime, 1000);
+        updateCurrentTime();
+
+        // Toggle JSON mode
+        document.getElementById('jsonToggle').addEventListener('change', function(e) {
+            isJsonMode = e.target.checked;
+            const input = document.getElementById('messageInput');
+            if (isJsonMode && input.value) {
+                try {
+                    const obj = JSON.parse(input.value);
+                    input.value = JSON.stringify(obj, null, 2);
+                } catch {
+                    // Not valid JSON, keep as is
+                }
+            }
+        });
+
+        // Connect to WebSocket
+        function connect() {
+            const urlInput = document.getElementById('wsUrl');
+            const url = urlInput.value.trim() || defaultUrl;
+
+            if (!url.startsWith('ws://') && !url.startsWith('wss://')) {
+                addSystemMessage(`Invalid URL: Must start with ws:// or wss://`);
+                return;
+            }
+
+            // Update URL if user typed something
+            if (url !== urlInput.value) {
+                urlInput.value = url;
+            }
+
+            try {
+                ws = new WebSocket(url);
+                updateStatus('Connecting...', 'warning');
+
+                ws.onopen = () => {
+                    updateStatus('Connected', 'connected');
+                    addSystemMessage(`Connected to ${url}`);
+                    document.getElementById('connectBtn').disabled = true;
+                    document.getElementById('disconnectBtn').disabled = false;
+                    document.getElementById('sendBtn').disabled = false;
+                };
+
+                ws.onmessage = (event) => {
+                    let message = event.data;
+                    try {
+                        // Try to parse as JSON for pretty display
+                        const parsed = JSON.parse(message);
+                        message = JSON.stringify(parsed, null, 2);
+                        addMessage(message, 'received', 'JSON Received');
+                    } catch {
+                        // Not JSON, display as plain text
+                        addMessage(message, 'received', 'Message Received');
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    updateStatus('Error', 'error');
+                    addSystemMessage(`Error: ${error.type || 'Unknown error'}`);
+                };
+
+                ws.onclose = (event) => {
+                    updateStatus('Disconnected', 'disconnected');
+                    addSystemMessage(`Disconnected. Code: ${event.code}, Reason: ${event.reason || 'None'}`);
+                    document.getElementById('connectBtn').disabled = false;
+                    document.getElementById('disconnectBtn').disabled = true;
+                    document.getElementById('sendBtn').disabled = true;
+                    ws = null;
+                };
+
+            } catch (error) {
+                addSystemMessage(`Connection failed: ${error.message}`);
+                updateStatus('Error', 'error');
+            }
+        }
+
+        // Disconnect from WebSocket
+        function disconnect() {
+            if (ws) {
+                ws.close();
+            }
+        }
+
+        // Send message
+        function sendMessage() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                addSystemMessage('Not connected to WebSocket');
+                return;
+            }
+
+            const input = document.getElementById('messageInput');
+            let message = input.value.trim();
+
+            if (!message) {
+                addSystemMessage('Message cannot be empty');
+                return;
+            }
+
+            try {
+                if (isJsonMode) {
+                    // Parse JSON to validate, then send as string
+                    const jsonObj = JSON.parse(message);
+                    ws.send(JSON.stringify(jsonObj));
+                    addMessage(JSON.stringify(jsonObj, null, 2), 'sent', 'JSON Sent');
+                } else {
+                    ws.send(message);
+                    addMessage(message, 'sent', 'Message Sent');
+                }
+
+                input.value = '';
+                input.focus();
+
+            } catch (error) {
+                addSystemMessage(`Invalid JSON: ${error.message}`);
+            }
+        }
+
+        // Update connection status
+        function updateStatus(status, type = 'disconnected') {
+            const statusText = document.getElementById('statusText');
+            const statusDot = document.getElementById('statusDot');
+
+            statusText.textContent = status;
+            statusDot.className = 'status-dot';
+
+            switch(type) {
+                case 'connected':
+                    statusDot.classList.add('connected');
+                    break;
+                case 'error':
+                    statusDot.style.background = '#f44336';
+                    break;
+                case 'warning':
+                    statusDot.style.background = '#ff9800';
+                    break;
+                default:
+                    statusDot.style.background = '#dc3545';
+            }
+        }
+
+        // Add message to log
+        function addMessage(content, type, title) {
+            const container = document.getElementById('messagesContainer');
+            const messageDiv = document.createElement('div');
+
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString() + '.' + now.getMilliseconds().toString().padStart(3, '0');
+
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = `
+                <div class="message-timestamp">${timestamp} - ${title}</div>
+                <div class="message-content">${escapeHtml(content)}</div>
+            `;
+
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Add system message
+        function addSystemMessage(content) {
+            const container = document.getElementById('messagesContainer');
+            const messageDiv = document.createElement('div');
+
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString();
+
+            messageDiv.className = 'message system';
+            messageDiv.innerHTML = `
+                <div class="message-timestamp">${timestamp}</div>
+                <div class="message-content">${escapeHtml(content)}</div>
+            `;
+
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Clear all messages
+        function clearMessages() {
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString();
+            const container = document.getElementById('messagesContainer');
+            container.innerHTML = `
+                <div class="message system">
+                     <div class="message-timestamp">${timestamp}</div>
+                    <div class="message-content">Messages cleared</div>
+                </div>
+            `;
+        }
+
+        // Helper function to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            const urlInput = document.getElementById('wsUrl');
+
+            // Ctrl/Cmd + Enter to connect/disconnect
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    sendMessage();
+                } else {
+                    connect();
+                }
+            }
+
+            // Focus URL input on Ctrl/Cmd + L
+            if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+                e.preventDefault();
+                urlInput.focus();
+                urlInput.select();
+            }
+
+            // Clear messages on Ctrl/Cmd + K
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                clearMessages();
+            }
+        });
+
+        // Allow Enter key in message input (but not in URL input)
+        document.getElementById('messageInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Auto-connect if URL is already filled
+        window.addEventListener('load', () => {
+            const urlInput = document.getElementById('wsUrl');
+            const savedUrl = localStorage.getItem('websocketUrl');
+            if (savedUrl) {
+                urlInput.value = savedUrl;
+            }
+        });
+
+        // Save URL on change
+        document.getElementById('wsUrl').addEventListener('change', (e) => {
+            localStorage.setItem('websocketUrl', e.target.value);
+        });
+
+        // Pre-fill with example JSON when focusing on empty message input
+        document.getElementById('messageInput').addEventListener('focus', function() {
+            if (!this.value.trim() && isJsonMode) {
+                this.value = JSON.stringify({
+                    type: "message",
+                    data: "Hello WebSocket!",
+                    timestamp: new Date().toISOString()
+                }, null, 2);
+            }
+        });
+    </script>
+</body>
+</html>
